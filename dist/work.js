@@ -3,7 +3,7 @@ const works=[
 'The trail continues under the building.',
 'We raised the bathhouse above the Trinity River trail so walkers could rest in the shade without entering the baths. From that open ground floor, red stairs trace a route toward increasingly private spaces.',
 'I developed the form with Joshua Lopez, Angel Segura and Ailene Del Cid. My work included the entrance, interior circulation, five plans, the bubble diagram, perspectives and presentation boards.',
-'front:Section model / pool levels|stairs:Approach to the stair|shade:Shaded ground floor|site:Model in context|section:Longitudinal section / team drawing|cross:Transverse section / team drawing|bubble:Vertical circulation|walk:Entry perspective'],
+'front:Section model / pool levels|stairs:Approach to the stair|shade:Shaded ground floor|site:Model in context|bubble:Vertical circulation|walk:Entry perspective'],
 ['residence','Small-Scale Residence','Bryan, TX','Spring 2026','house','ARCH 106 · Individual',
 'A quiet room above Main Street.',
 'I placed the rooms for eating and gathering at street level, the bedroom one floor up and a retreat at the top. A curved window borrows a detail from my study of Hantz House. It opens a view around the corner of a thick limestone wall.',
@@ -27,8 +27,8 @@ const works=[
 ['chemistry','Chemistry Building','College Station, TX','Spring 2026','chem','ARCH 106 · Precedent study',
 'Light at the top of the stair.',
 'I followed the staircase from its entrance to the upper landing, comparing the section with a model of the light falling down the stairwell.',
-'My study pairs a cut through the stairs with a material analysis and views from inside the model.',
-'entry:Stair landing|cut:Stair section|material:Material analysis'],
+'I drew the stair and lobby in plan and section, then studied the materials and the view from the landing.',
+'entry:Stair landing|chem-plan:Stair and lobby floor plan|cut:Stair section|material:Material analysis'],
 ['studio','Studio Renovation','College Station, TX','ARCH 212','research','Research · Team of three',
 'Where can students focus?',
 'Our team surveyed 17 first-year architecture students about comfort, concentration and productivity in their studio. We proposed separate areas for quiet work and group discussion, with movable partitions and changes to lighting.',
@@ -106,7 +106,7 @@ function route(){
  if(target)target.scrollIntoView();else scrollTo(0,0)
 }
 const dlg=document.querySelector('dialog');
-app.onclick=e=>{const b=e.target.closest('[data-photo]');if(!b)return;let img=dlg.querySelector('img');img.src=src(b.dataset.photo);img.alt=b.querySelector('img').alt;dlg.querySelector('p').textContent=img.alt;dlg.showModal()};
+app.onclick=e=>{const b=e.target.closest('[data-photo]');if(!b)return;let img=dlg.querySelector('img');dlg.dataset.photo=b.dataset.photo;img.src=src(b.dataset.photo);img.alt=b.querySelector('img').alt;dlg.querySelector('p').textContent=img.alt;dlg.showModal()};
 dlg.onclick=e=>{if(e.target.tagName==='IMG')dlg.classList.toggle('large');else dlg.close()};dlg.onclose=()=>dlg.classList.remove('large');
 // Repeated clicks on the current route do not fire hashchange.
 document.addEventListener('click',e=>{
