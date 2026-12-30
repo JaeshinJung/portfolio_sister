@@ -131,3 +131,6 @@ dialog[data-photo=site].large img{transform:none}
  .steps button:before{width:3.6vw}
  .controls>div:last-child button{width:38px;height:38px}
 }
+.frame{position:absolute;inset:0;isolation:isolate;overflow:hidden;background:#181816}
+.frame[inert]{pointer-events:none}
+.controls{z-index:1}

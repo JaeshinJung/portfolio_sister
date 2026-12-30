@@ -55,7 +55,7 @@ motion.addEventListener('change',()=>{paused=motion.matches;updatePlayback()});
 document.addEventListener('visibilitychange',scheduleSlide);
 function setupShow(){
  const hero=document.querySelector('#hero'),count=Math.min(works.length,5);
- hero.innerHTML=`<div class="frame"></div> <div class="controls"><div class="steps micro"><span class="count"></span> ${works.slice(0,5).map((w,j)=>`<button aria-label="Show ${w[1]}" onclick="slide(${j})"></button>`).join('')} ${num(count-1)}</div><a href="#work" class="micro down">↓ &nbsp; PROJECT INDEX</a><div><button class="playback"></button><button onclick="slide(current-1)" aria-label="Previous project">←</button><button onclick="slide(current+1)" aria-label="Next project">→</button></div></div>`;
+ hero.innerHTML=`<div class="controls"><div class="steps micro"><span class="count"></span> ${works.slice(0,5).map((w,j)=>`<button aria-label="Show ${w[1]}" onclick="slide(${j})"></button>`).join('')} ${num(count-1)}</div><a href="#work" class="micro down">↓ &nbsp; PROJECT INDEX</a><div><button class="playback"></button><button onclick="slide(current-1)" aria-label="Previous project">←</button><button onclick="slide(current+1)" aria-label="Next project">→</button></div></div>`;
  const playback=hero.querySelector('.playback');
  if(count===1)playback.parentElement.remove();
  else playback.onclick=()=>{paused=!paused;updatePlayback()};
@@ -71,22 +71,52 @@ function setupShow(){
  updatePlayback();
  slide(current);
 }
+function slideBackground(row){
+ const [id,,,,pic]=row;
+ return content[id]?.cover||spreads[originalModels[id]-1]?.[0]||pic;
+}
 function slide(i){
  const count=Math.min(works.length,5);
- current=(i+count)%count;
+ const direction=Math.sign(i-current);
+ const hero=document.querySelector('#hero');
+ const previous=hero.querySelector('.frame:not([inert])');
+ const next=(i+count)%count;
+ if(previous&&next===current)return;
+ current=next;
  const [id,title,city,year]=works[current], art=originalModels[id]-1;
  const custom=!spreads[art]||content[id]?.title;
- const [bg,idea,,lines]=spreads[art]||[works[current][4],'Project'];
- const background=content[id]?.cover||bg;
- const hero=document.querySelector('#hero');
- hero.dataset.work=id;
- hero.querySelector('.frame').innerHTML=`<div class="field"><img src="${src(background)}" alt="" fetchpriority="high"></div>
+ const [,idea,,lines]=spreads[art]||[null,'Project'];
+ const background=slideBackground(works[current]);
+ const frame=document.createElement('div');
+ frame.className='frame';
+ frame.dataset.work=id;
+ frame.innerHTML=`<div class="field"><img src="${src(background)}" alt="" fetchpriority="high"></div>
  <div class="guides" aria-hidden="true"><i></i><i></i><i></i></div>
  <div class="folio micro"><span>FIG. ${num(current)} &nbsp; / &nbsp; ${idea}</span><span>${city} &nbsp; / &nbsp; ${year}</span></div>
  <a class="poster" href="#${id}" aria-label="Explore ${title}">${custom?`<strong class="customTitle">${title}</strong>`:`${titleArt(art,title)}
  <h1 aria-label="${title}">${lines.map(([w],j)=>`<span class="word w${j}">${w}</span>`).join('')}</h1>`}</a>
  <div class="actions"><a href="#${id}" class="cta">Explore project <span>↗</span></a>${modelFor(id)?`<a class="modelLink" href="#${id}/model"><svg width="19" height="19" viewBox="0 0 22 22" fill="none" stroke="currentColor"><path d="M11 1 21 6V16L11 21 1 16V6Z M1 6 11 11 21 6 M11 11V21"/></svg>View 3D</a>`:''}</div>
 `;
+ // Keep the controls stationary and finish any interrupted transition.
+ hero.querySelector('.frame[inert]')?.remove();
+ hero.prepend(frame);
+ if(previous){
+  previous.getAnimations().forEach(animation=>animation.cancel());
+  previous.inert=true;
+  if(motion.matches)previous.remove();
+  else{
+   const options={duration:780,easing:'cubic-bezier(.65,0,.22,1)'};
+   const offset=sign=>'translateX('+(sign*100)+'%)';
+   frame.animate([{transform:offset(direction)},{transform:'none'}],options);
+   const exit=previous.animate([{transform:'none'},{transform:offset(-direction)}],{...options,fill:"forwards"});
+   exit.onfinish=()=>previous.remove();
+  }
+ }
+ if(count>1&&!navigator.connection?.saveData){
+  const upcoming=new Image();
+  upcoming.fetchPriority='low';
+  upcoming.src=src(slideBackground(works[(current+1)%count]));
+ }
  hero.querySelector('.count').textContent=num(current);
  hero.querySelectorAll('.steps button').forEach((button,j)=>button.setAttribute('aria-pressed',j===current));
  scheduleSlide();
