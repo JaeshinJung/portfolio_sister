@@ -108,3 +108,6 @@ dialog[data-photo=site].large img{transform:none}
 #boards{margin-bottom:6vw}#boards .photo img{aspect-ratio:1}#boards .grid{margin-top:24px}
 @media(min-width:851px){#boards .grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:850px){#boards [data-photo=trinity-board-02] img{aspect-ratio:auto}}
+.drawings{align-items:start;margin-bottom:clamp(48px,8vw,128px)}
+.drawings .photo img{width:100%;height:auto;aspect-ratio:4/3;object-fit:contain;background:white}
+.bio{white-space:pre-line}
