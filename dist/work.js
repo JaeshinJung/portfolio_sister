@@ -92,15 +92,28 @@ function detail(i){
  tabs.forEach((s,j)=>{let b=document.createElement('button');b.textContent=s.split(':')[1];b.onclick=()=>choose(j);document.querySelector('#tabs').append(b)});choose(0)}
  if(i<5)dispose=viewer(i+1)
 }
+let activeProject;
 function route(){
- dispose();dispose=()=>{};let [key,part]=location.hash.slice(1).split('/'),i=works.findIndex(w=>w[0]===key);
+ const [key,part]=location.hash.slice(1).split('/'),i=works.findIndex(w=>w[0]===key);
  document.title=(i<0?'Hailey Jung':works[i][1]+' — Hailey Jung')+' / Architecture';
  document.body.classList.toggle('project',i>=0);
- if(i>=0)detail(i);else if(!document.querySelector('#hero'))landing();
+ if(activeProject!==i){
+  dispose();dispose=()=>{};
+  if(i>=0)detail(i);else landing();
+  activeProject=i;
+ }
  const target=document.getElementById(i>=0?part:key);
  if(target)target.scrollIntoView();else scrollTo(0,0)
 }
 const dlg=document.querySelector('dialog');
 app.onclick=e=>{const b=e.target.closest('[data-photo]');if(!b)return;let img=dlg.querySelector('img');img.src=src(b.dataset.photo);img.alt=b.querySelector('img').alt;dlg.querySelector('p').textContent=img.alt;dlg.showModal()};
 dlg.onclick=e=>{if(e.target.tagName==='IMG')dlg.classList.toggle('large');else dlg.close()};dlg.onclose=()=>dlg.classList.remove('large');
+// Repeated clicks on the current route do not fire hashchange.
+document.addEventListener('click',e=>{
+ const link=e.target.closest('a[href^="#"]');
+ if(!link||link.hash!==location.hash||e.defaultPrevented||e.button!==0||
+    e.altKey||e.ctrlKey||e.shiftKey||e.metaKey)return;
+ e.preventDefault();
+ route();
+});
 onhashchange=route;route();
