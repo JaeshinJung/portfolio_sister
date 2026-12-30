@@ -106,3 +106,5 @@ dialog[data-photo=site].large img{transform:none}
 .gallery{align-items:start}
 
 #boards{margin-bottom:6vw}#boards .photo img{aspect-ratio:1}#boards .grid{margin-top:24px}
+@media(min-width:851px){#boards .grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:850px){#boards [data-photo=trinity-board-02] img{aspect-ratio:auto}}
