@@ -3,7 +3,7 @@ const photo=(k,t)=>'<button class="photo" data-photo="'+k+'" aria-label="Enlarge
 let current=0,dispose=()=>{};
 function landing(){
  app.innerHTML='<section id="hero" aria-label="Featured projects"></section><section id="work"><div class="row"><h2>Selected work</h2><div class="micro">' + num(works.length-1) + ' PROJECTS</div></div><div class="grid">'+works.map(([id,title,city,year,pic,info],i)=>`<a class="card" href="#${id}"><div><img loading="lazy" class="${pic}" src="${src(pic)}" alt="${title}"></div><div class="row"><span class="micro">${num(i)}</span><h3>${title}</h3><span>↗</span></div><small>${info} &nbsp; / &nbsp; ${year}</small></a>`).join('')+'</div></section>'+about();
- slide(current)
+ setupShow();
 }
 // Each title has its own spatial rhythm. The coordinates share the image's 1600 x 900 frame.
 let content={};
@@ -25,6 +25,52 @@ function titleArt(i,title){
  }).join('');
  return `<svg class="lettering" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true">${letters}</svg>`
 }
+const header=document.querySelector('header');
+const motion=matchMedia('(prefers-reduced-motion: reduce)');
+let paused=motion.matches, timer, inView=false;
+function syncHeader(){
+ header.classList.toggle('scrolled',scrollY>16);
+}
+addEventListener('scroll',syncHeader,{passive:true});
+syncHeader();
+
+function scheduleSlide(){
+ clearTimeout(timer);
+ const hero=document.querySelector('#hero');
+ if(!hero||paused||document.hidden||!inView||works.length<2)return;
+ if(hero.querySelector('.frame:focus-within, .steps :focus-visible, .controls a:focus-visible'))return;
+ timer=setTimeout(()=>slide(current+1),7000);
+}
+function updatePlayback(){
+ const button=document.querySelector('.playback');
+ if(!button)return;
+ const label=paused?'Play slideshow':'Pause slideshow';
+ button.title=label;
+ button.setAttribute('aria-label',label);
+ const path=paused?'M5 2L17 10 5 18Z':'M4 3H8V17H4ZM12 3H16V17H12Z';
+ button.innerHTML='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="'+path+'"/></svg>';
+ scheduleSlide();
+}
+motion.addEventListener('change',()=>{paused=motion.matches;updatePlayback()});
+document.addEventListener('visibilitychange',scheduleSlide);
+function setupShow(){
+ const hero=document.querySelector('#hero'),count=Math.min(works.length,5);
+ hero.innerHTML=`<div class="frame"></div> <div class="controls"><div class="steps micro"><span class="count"></span> ${works.slice(0,5).map((w,j)=>`<button aria-label="Show ${w[1]}" onclick="slide(${j})"></button>`).join('')} ${num(count-1)}</div><a href="#work" class="micro down">↓ &nbsp; PROJECT INDEX</a><div><button class="playback"></button><button onclick="slide(current-1)" aria-label="Previous project">←</button><button onclick="slide(current+1)" aria-label="Next project">→</button></div></div>`;
+ const playback=hero.querySelector('.playback');
+ if(count===1)playback.parentElement.remove();
+ else playback.onclick=()=>{paused=!paused;updatePlayback()};
+ hero.onfocusin=scheduleSlide;
+ hero.onfocusout=()=>queueMicrotask(scheduleSlide);
+ const observer=new IntersectionObserver(([entry])=>{
+  if(!hero.isConnected)return;
+  inView=entry.intersectionRatio>=.5;
+  scheduleSlide();
+ },{threshold:.5});
+ observer.observe(hero);
+ dispose=()=>{observer.disconnect();clearTimeout(timer);inView=false};
+ updatePlayback();
+ slide(current);
+}
 function slide(i){
  const count=Math.min(works.length,5);
  current=(i+count)%count;
@@ -34,13 +80,16 @@ function slide(i){
  const background=content[id]?.cover||bg;
  const hero=document.querySelector('#hero');
  hero.dataset.work=id;
- hero.innerHTML=`<div class="field"><img src="${src(background)}" alt="" fetchpriority="high"></div>
+ hero.querySelector('.frame').innerHTML=`<div class="field"><img src="${src(background)}" alt="" fetchpriority="high"></div>
  <div class="guides" aria-hidden="true"><i></i><i></i><i></i></div>
  <div class="folio micro"><span>FIG. ${num(current)} &nbsp; / &nbsp; ${idea}</span><span>${city} &nbsp; / &nbsp; ${year}</span></div>
  <a class="poster" href="#${id}" aria-label="Explore ${title}">${custom?`<strong class="customTitle">${title}</strong>`:`${titleArt(art,title)}
  <h1 aria-label="${title}">${lines.map(([w],j)=>`<span class="word w${j}">${w}</span>`).join('')}</h1>`}</a>
  <div class="actions"><a href="#${id}" class="cta">Explore project <span>↗</span></a>${modelFor(id)?`<a class="modelLink" href="#${id}/model"><svg width="19" height="19" viewBox="0 0 22 22" fill="none" stroke="currentColor"><path d="M11 1 21 6V16L11 21 1 16V6Z M1 6 11 11 21 6 M11 11V21"/></svg>View 3D</a>`:''}</div>
- <div class="controls"><div class="steps micro">${num(current)} ${works.slice(0,5).map((w,j)=>`<button aria-label="Show ${w[1]}" aria-pressed="${j===current}" onclick="slide(${j})"></button>`).join('')} ${num(count-1)}</div><a href="#work" class="micro down">↓ &nbsp; PROJECT INDEX</a><div><button onclick="slide(current-1)" aria-label="Previous project">←</button><button onclick="slide(current+1)" aria-label="Next project">→</button></div></div>`;
+`;
+ hero.querySelector('.count').textContent=num(current);
+ hero.querySelectorAll('.steps button').forEach((button,j)=>button.setAttribute('aria-pressed',j===current));
+ scheduleSlide();
 }
 document.addEventListener('keydown',e=>{
  const hero=document.querySelector('#hero');
