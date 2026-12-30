@@ -23,7 +23,7 @@ const works=[
 'Three floors turn around a fixed core.',
 'Ailene Del Cid and I developed a shared system for a cube with three independently rotating levels. My version uses scalloped cuts to change how the edges line up as the floors turn.',
 'I modeled the rotating plates in Rhino and built a physical prototype. Colored panels mark the initial orientation of each face.',
-'cubereal:Physical prototype|core:Exploded assembly|form:Rotation study|cubeplan:Floor plates'],
+'cubereal:Physical prototype|core:Exploded assembly|form:Rotation study|cubeplan:First and second floor plans|cube-section:Section and elevation'],
 ['chemistry','Chemistry Building','College Station, TX','Spring 2026','chem','ARCH 106 · Precedent study',
 'Light at the top of the stair.',
 'I followed the staircase from its entrance to the upper landing, comparing the section with a model of the light falling down the stairwell.',
@@ -85,6 +85,7 @@ function detail(i){
  <section class="story">${photo(pic,title)}<div><h2>${headline}</h2><p>${text}</p><div class="micro">CONTRIBUTION</div><p>${role}</p></div></section>
  ${i<5?'<section id="model"><div class="row"><h2>Model study</h2><a class="micro" href="#'+id+'">↑ TOP</a></div><div id="viewer"></div></section>':''}
  ${i<2?'<section id="study"><h2>'+(i?'Seasonal light':'Selected plans')+'</h2><div id="tabs"></div><div id="plate"></div></section>':''}
+ ${id==='trinity'?`<section id="boards"><h2>Presentation boards</h2><p>Board design by Hailey Jung. Drawings and views by the Trinity Bathhouse team.</p><div class="grid">${photo('trinity-board-01','01 / Site and floor plans')}${photo('trinity-board-03','03 / Diagrams and perspective views')}</div></section>`:''}
  <h2>Project archive</h2><div class="grid gallery">${pics.split('|').map(s=>photo(...s.split(':'))).join('')}</div>
  <a class="next" href="#${next[0]}"><span class="micro">NEXT PROJECT</span><h2>${next[1]} ↗</h2></a></article>`;
  if(i<2){const tabs=i?['summer:Summer solstice','equinox:Equinox','winter:Winter solstice']:['ground:Ground','one:Level 01','two:Level 02','three:Level 03','five:Level 05'];

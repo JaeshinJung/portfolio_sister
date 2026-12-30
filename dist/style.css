@@ -104,3 +104,5 @@ dialog[data-photo=site].large img{transform:none}
 :is([data-photo=front],[data-photo=site],[data-photo=tower]) img{filter:contrast(1.055)}
 .card img.tower{scale:1.09}
 .gallery{align-items:start}
+
+#boards{margin-bottom:6vw}#boards .photo img{aspect-ratio:1}#boards .grid{margin-top:24px}
