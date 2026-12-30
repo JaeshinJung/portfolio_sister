@@ -35,10 +35,14 @@ function viewer(id){
  const initialYaw=[0,-.65,.88,-.6,-.65,.6][id];
  // Cut from the side facing the initial camera. Keep the plane fixed as the camera orbits.
  const side=-Math.sign(initialYaw);
- let extent=0;
+ let extent=0, towerMin=Infinity, towerMax=-Infinity;
  const buffers=models[id].map(([layer,s])=>{const data=Uint8Array.from(atob(s),c=>c.charCodeAt(0)),buf=gl.createBuffer();
  const vertices=new Int16Array(data.buffer);
  for(let i=0;i<vertices.length;i+=3)extent=Math.max(extent,id===5?Math.hypot(vertices[i],vertices[i+1]):Math.abs(vertices[i]));
+ // Trinity's occupied tower sits off-center on a long site. Use its frame to center the slider.
+ if(id===1&&layer===6)for(let i=0;i<vertices.length;i+=3){
+  towerMin=Math.min(towerMin,vertices[i]);towerMax=Math.max(towerMax,vertices[i]);
+ }
  gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);return [layer,buf,data.length/6]});
  gl.enable(gl.DEPTH_TEST);gl.clearColor(.89,.89,.865,1);gl.enableVertexAttribArray(0);
  const label=['','Highlight route','Hide exterior walls','Hide roof','Highlight level 2'][id];
@@ -49,9 +53,18 @@ function viewer(id){
  const angles=[0,0,0,0];
  const [minus,plus,reset]=wrap.querySelectorAll('.tools > button:not(#feature)'),range=wrap.querySelector('input');
  let yaw,pitch,zoom,focus;
+ function sectionPosition(){
+  const t=range.value/100;
+  if(t===1)return 2;
+  if(id===1&&Number.isFinite(towerMin)){
+   const center=(towerMin+towerMax)/2;
+   return (center+t*(t>0?extent-center:center-towerMin))/30000;
+  }
+  return t*extent/30000;
+ }
  function draw(){
  const aspect=canvas.width/canvas.height,scale=zoom*Math.min(1,aspect);
- gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniform4f(view,yaw,pitch,scale/aspect,scale);gl.uniform2f(plane,side,range.value==100?2:range.value*extent/3000000);
+ gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniform4f(view,yaw,pitch,scale/aspect,scale);gl.uniform2f(plane,side,sectionPosition());
  for(const [l,b,count] of buffers){
  if(focus&&((id===2&&l===0)||(id===3&&l===9)))continue;
  let col=({1:{1:'ee3624',3:'8eadbd',5:'fa3927',6:'20417e',7:'89c4dc',8:'bdbfc6'},2:{8:'43413e',9:'99b8c1',10:'995f41'},3:{1:'8fadb6',2:'875358',9:'565965'},4:{3:'c19878'},5:{0:'274170'}}[id])[l]||'f7f6ef';
