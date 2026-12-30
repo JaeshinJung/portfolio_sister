@@ -1,27 +1,37 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex,nofollow"><title>Portfolio editor — Hailey Jung</title>
-<style>
-*{box-sizing:border-box}body{margin:auto;max-width:1150px;padding:0 5vw 8vh;background:#f8f7f3;color:#171716;font:16px/1.5 Arial,sans-serif}
-header,.row{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}header{border-bottom:1px solid;padding:20px 0}a{color:inherit;text-underline-offset:4px}header a{font-weight:bold;text-decoration:none}svg{vertical-align:middle;margin-right:8px}
-h1{font-size:clamp(40px,6vw,80px);letter-spacing:-.065em;line-height:1;margin:34px 0}
-button,input,select,textarea{font:inherit;color:inherit;padding:12px;border:1px solid #999;border-radius:0;background:white;width:100%}
-textarea{resize:vertical;display:block}button{background:#171716;color:white;width:auto;cursor:pointer;border:0;padding:12px 21px}
-button:hover{background:#b92e19}button:disabled{opacity:.55;cursor:default}
-#login{max-width:440px;margin:12vh auto 0}#login button{margin-top:18px;width:100%}
-label,small{display:block;font:12px/1.5 monospace;text-transform:uppercase;letter-spacing:.07em;margin:20px 0 6px}small{color:#b92e19}
-#notice{position:sticky;top:0;background:#f8f7f3;color:#a62410;margin:0;padding:10px 0;z-index:2}
-#fields{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}.wide{grid-column:1/-1}
-.bar{position:sticky;bottom:0;background:#f8f7f3;border-top:1px solid;padding:14px 0;margin-top:25px}
-#project{font-weight:bold}#cover{width:100%;height:150px;object-fit:contain;background:#ecebe6;margin-top:16px}
-@media(max-width:620px){#fields{display:block}.bar{font-size:14px}header button{padding:9px}}
-</style></head><body>
-<header><a href="/"><svg viewBox="0 0 46 32" width="38" aria-hidden="true"><path d="M1 28H14V17H27V6H44" stroke="#ff4d34" stroke-width="7" fill="none"/></svg>Hailey Jung</a><button id="logout" hidden>Sign out</button></header>
-<p role="status" id="notice">Connecting…</p>
-<form id="login" hidden><small>01 / Private access</small><h1>Portfolio editor</h1>
-<label for="password">Password</label><input id="password" type="password" required autocomplete="current-password"><button>Sign in →</button></form>
-<form id="editor" hidden><h1>Portfolio editor</h1>
-<label for="project">Editing</label><select id="project"></select>
-<img id="cover" alt=""><div id="fields"></div>
-<div class="row bar"><a id="view" target="_blank" rel="noopener">View live ↗</a><button id="save" disabled>Save &amp; publish</button></div></form>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>포트폴리오 편집 — Hailey Jung</title>
+<link rel="stylesheet" href="/admin/editor.css"></head><body>
+<header><a href="/" target="_blank" rel="noopener"><svg viewBox="0 0 46 32" width="37" aria-hidden="true"><path d="M1 28H14V17H27V6H44" stroke="#ff4d34" stroke-width="7" fill="none"/></svg>Hailey Jung ↗</a>
+<button id="logout" hidden>로그아웃</button></header>
+<p role="status" id="notice">연결 중…</p>
+<form id="login" hidden><small>PRIVATE / 01</small><h1>Portfolio editor</h1>
+<label for="password">관리자 비밀번호</label><input id="password" type="password" required autocomplete="current-password"><button class="primary">로그인 →</button></form>
+<main id="editor" hidden>
+<aside><div class="row"><h2>프로젝트</h2><button id="add">＋ 추가</button></div>
+<p>화살표로 순서를 바꿔요. 상위 5개가 첫 화면에 나와요.</p>
+<nav id="list"></nav>
+<button id="about">About · 자기소개</button></aside>
+<section id="panel"><small id="number"></small><h1 id="heading"></h1>
+<div id="media">
+<div class="cover"><img alt="대표 사진" id="cover"><div><button id="pickCover">대표 사진 변경</button><button id="resetCover">기본 사진 복원</button></div></div>
+<input id="coverFile" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+<h2>사진 · PDF</h2><button id="drop">＋ 여러 파일 선택 또는 여기로 끌어놓기</button>
+<input id="archive" type="file" multiple accept="image/jpeg,image/png,image/webp,application/pdf" hidden>
+<p>JPG, PNG, WebP, PDF · 파일당 최대 40 MB<br>추가한 자료는 프로젝트 하단에 표시돼요. 사진을 누르면 확대되고 PDF는 새 탭에서 열려요.</p>
+<div id="files"></div>
+<h2>3D 모델</h2><div class="row"><span id="modelStatus"></span><button id="pickModel">모델 선택</button><button id="restore">기본 모델 복원</button><button id="removeModel">빼기</button></div>
+<input id="model" type="file" accept=".3dm,.obj,.stl" hidden>
+<p>Rhino 3DM, OBJ, STL · 원본 최대 100 MB<br>보이는 면만 단색으로 변환해요. 교체하면 기존 모델 전용 기능은 사라져요. 미리보기에서 형상을 확인하세요.</p>
+</div>
+<h2>소개 글</h2><div id="fields"></div>
+<button id="remove" class="danger">프로젝트 삭제</button>
+</section>
+<footer><button id="reset">변경 취소</button><button id="preview">미리보기 ↗</button><button id="save" class="primary" disabled>전체 저장 · 공개</button></footer>
+</main>
+<dialog id="create"><form id="newForm"><small>NEW PROJECT</small><h2>새 프로젝트</h2><label for="title">프로젝트 이름</label><input id="title" maxlength="90" required>
+<label for="first">대표 사진</label><input type="file" id="first" accept="image/jpeg,image/png,image/webp" required>
+<p>목록 맨 위에 추가돼요. 저장하기 전에는 공개되지 않아요.</p>
+<div class="row"><button type="button" id="cancel">취소</button><button class="primary">추가하기</button></div></form></dialog>
+<dialog id="proof"><div class="row"><strong>미리보기</strong><button id="close">편집으로 돌아가기 ×</button></div><iframe title="공개 전 미리보기" id="frame"></iframe></dialog>
 <script src="/projects.js"></script><script src="/admin/editor.js"></script></body></html>

@@ -1,12 +1,13 @@
-const app=document.querySelector('#app'), num=i=>'0'+(i+1),src=k=>'assets/'+k+'.jpg';
+const app=document.querySelector('#app'), num=i=>String(i+1).padStart(2,'0'),src=k=>k.includes('.')?mediaURL(k):'assets/'+k+'.jpg';
 const photo=(k,t)=>'<button class="photo" data-photo="'+k+'" aria-label="Enlarge '+t+'"><img loading="lazy" src="'+src(k)+'" alt="'+t+'"><span>'+t+' <b>↗</b></span></button>';
 let current=0,dispose=()=>{};
 function landing(){
- app.innerHTML='<section id="hero" aria-label="Featured projects"></section><section id="work"><div class="row"><h2>Selected work</h2><div class="micro">2025 — 2026 &nbsp; / &nbsp; 07</div></div><div class="grid">'+works.map(([id,title,city,year,pic,info],i)=>`<a class="card" href="#${id}"><div><img loading="lazy" class="${pic}" src="${src(pic)}" alt="${title}"></div><div class="row"><span class="micro">${num(i)}</span><h3>${title}</h3><span>↗</span></div><small>${info} &nbsp; / &nbsp; ${year}</small></a>`).join('')+'</div></section>'+about();
+ app.innerHTML='<section id="hero" aria-label="Featured projects"></section><section id="work"><div class="row"><h2>Selected work</h2><div class="micro">' + num(works.length-1) + ' PROJECTS</div></div><div class="grid">'+works.map(([id,title,city,year,pic,info],i)=>`<a class="card" href="#${id}"><div><img loading="lazy" class="${pic}" src="${src(pic)}" alt="${title}"></div><div class="row"><span class="micro">${num(i)}</span><h3>${title}</h3><span>↗</span></div><small>${info} &nbsp; / &nbsp; ${year}</small></a>`).join('')+'</div></section>'+about();
  slide(current)
 }
 // Each title has its own spatial rhythm. The coordinates share the image's 1600 x 900 frame.
-const modelByProject={trinity:1,residence:2,hantz:3,baths:4,cube:5};
+let content={};
+const modelFor=id=>content[id]?.model??originalModels[id];
 const spreads=[
  ['walk','Circulation','01 / Entry stair',[['Trinity',78,375,622],['Bath',350,577,378],['house',774,577,538,-.44]]],
  ['inside','Aperture','02 / Corner window',[['Small-',80,326,486],['Scale',80,480,430],['Residence',80,634,810]]],
@@ -25,17 +26,21 @@ function titleArt(i,title){
  return `<svg class="lettering" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true">${letters}</svg>`
 }
 function slide(i){
- current=(i+5)%5;
- const [id,title,city,year]=works[current], art=modelByProject[id]-1, [bg,idea,caption,lines]=spreads[art];
+ const count=Math.min(works.length,5);
+ current=(i+count)%count;
+ const [id,title,city,year]=works[current], art=originalModels[id]-1;
+ const custom=!spreads[art]||content[id]?.title;
+ const [bg,idea,,lines]=spreads[art]||[works[current][4],'Project'];
+ const background=content[id]?.cover||bg;
  const hero=document.querySelector('#hero');
  hero.dataset.work=id;
- hero.innerHTML=`<div class="field"><img src="${src(bg)}" alt="" fetchpriority="high"></div>
+ hero.innerHTML=`<div class="field"><img src="${src(background)}" alt="" fetchpriority="high"></div>
  <div class="guides" aria-hidden="true"><i></i><i></i><i></i></div>
  <div class="folio micro"><span>FIG. ${num(current)} &nbsp; / &nbsp; ${idea}</span><span>${city} &nbsp; / &nbsp; ${year}</span></div>
- <a class="poster" href="#${id}" aria-label="Explore ${title}">${titleArt(art,title)}
- <h1 aria-label="${title}">${lines.map(([w],j)=>`<span class="word w${j}">${w}</span>`).join('')}</h1></a>
- <div class="actions"><a href="#${id}" class="cta">Explore project <span>↗</span></a><a class="modelLink" href="#${id}/model"><svg width="19" height="19" viewBox="0 0 22 22" fill="none" stroke="currentColor"><path d="M11 1 21 6V16L11 21 1 16V6Z M1 6 11 11 21 6 M11 11V21"/></svg>View 3D</a></div>
- <div class="controls"><div class="steps micro">${num(current)} ${works.slice(0,5).map((w,j)=>`<button aria-label="Show ${w[1]}" aria-pressed="${j===current}" onclick="slide(${j})"></button>`).join('')} 05</div><a href="#work" class="micro down">↓ &nbsp; PROJECT INDEX</a><div><button onclick="slide(current-1)" aria-label="Previous project">←</button><button onclick="slide(current+1)" aria-label="Next project">→</button></div></div>`;
+ <a class="poster" href="#${id}" aria-label="Explore ${title}">${custom?`<strong class="customTitle">${title}</strong>`:`${titleArt(art,title)}
+ <h1 aria-label="${title}">${lines.map(([w],j)=>`<span class="word w${j}">${w}</span>`).join('')}</h1>`}</a>
+ <div class="actions"><a href="#${id}" class="cta">Explore project <span>↗</span></a>${modelFor(id)?`<a class="modelLink" href="#${id}/model"><svg width="19" height="19" viewBox="0 0 22 22" fill="none" stroke="currentColor"><path d="M11 1 21 6V16L11 21 1 16V6Z M1 6 11 11 21 6 M11 11V21"/></svg>View 3D</a>`:''}</div>
+ <div class="controls"><div class="steps micro">${num(current)} ${works.slice(0,5).map((w,j)=>`<button aria-label="Show ${w[1]}" aria-pressed="${j===current}" onclick="slide(${j})"></button>`).join('')} ${num(count-1)}</div><a href="#work" class="micro down">↓ &nbsp; PROJECT INDEX</a><div><button onclick="slide(current-1)" aria-label="Previous project">←</button><button onclick="slide(current+1)" aria-label="Next project">→</button></div></div>`;
 }
 document.addEventListener('keydown',e=>{
  const hero=document.querySelector('#hero');
@@ -45,19 +50,19 @@ document.addEventListener('keydown',e=>{
 function about(){return `<section id="about"><img loading="lazy" src="assets/hailey.jpg" alt="Hailey Jung"><div><div class="micro eyebrow">ABOUT &nbsp; / &nbsp; TEXAS A&M UNIVERSITY</div><h2>Hailey Jung</h2><p>${profile.bio}</p><p>${profile.availability}</p><p class="bio">${profile.credentials}</p><a class="cta" target="_blank" href="resume.pdf">Résumé ↗</a> <a class="modelLink" target="_blank" rel="noopener" href="https://www.linkedin.com/in/hayoon-jung-8a8b2b455/">LinkedIn ↗</a></div></section>`}
 function detail(i){
  const [id,title,city,year,pic,info,headline,text,role,pics]=works[i],next=works[(i+1)%works.length];
- const model=modelByProject[id],hasStudy=id==='trinity'||id==='residence';
+ const model=modelFor(id),files=content[id]?.files||[],hasStudy=id==='trinity'||id==='residence';
  app.innerHTML=`<article><a href="#work" class="micro">← ALL WORK &nbsp; / &nbsp; ${num(i)}</a><h1>${title}</h1><div class="row meta">${city} &nbsp; / &nbsp; ${year} &nbsp; / &nbsp; ${info} ${model?`<a class="cta" href="#${id}/model">View 3D ↓</a>`:''}</div>
- <section class="story">${photo(pic,title)}<div><h2>${headline}</h2><p>${text}</p><div class="micro">CONTRIBUTION</div><p>${role}</p>${works[i][10]?`<div class="micro">PROJECT REQUIREMENTS</div><p>${works[i][10]}</p>`:""}</div></section>
+ <section class="story">${photo(pic,title)}<div><h2>${headline}</h2><p>${text}</p>${role?`<div class="micro">CONTRIBUTION</div><p>${role}</p>`:''}${works[i][10]?`<div class="micro">PROJECT REQUIREMENTS</div><p>${works[i][10]}</p>`:""}</div></section>
  ${model?'<section id="model"><div class="row"><h2>Model study</h2><a class="micro" href="#'+id+'">↑ TOP</a></div><div id="viewer"></div></section>':''}
  ${hasStudy?'<section id="study"><h2>'+(id==='residence'?'Seasonal light':'Selected plans')+'</h2><div id="tabs"></div><div id="plate"></div></section>':''}
  ${id==='trinity'?`<section id="boards"><h2>Presentation boards</h2><p>Team drawings and views. Board layouts by Hailey Jung.</p><div class="grid">${photo('trinity-board-01','01 / Site and floor plans')}${photo('trinity-board-02','02 / Sections, elevations and views')}${photo('trinity-board-03','03 / Diagrams and perspective views')}</div></section>`:''}
  ${sheets[id]?`<h2>Architectural drawings</h2><div class="grid drawings">${sheets[id].map(([n,label])=>photo("sheet-"+n,label)).join("")}</div>`:""}
- <h2>Project archive</h2><div class="grid gallery">${pics.split('|').map(s=>photo(...s.split(':'))).join('')}</div>
+ ${files.length||pics?`<h2>Project archive</h2><div class="grid gallery">${files.map(attachment).join('')}${pics.split('|').filter(Boolean).map(s=>photo(...s.split(':'))).join('')}</div>`:''}
  <a class="next" href="#${next[0]}"><span class="micro">NEXT PROJECT</span><h2>${next[1]} ↗</h2></a></article>`;
  if(hasStudy){const tabs=id==='residence'?['summer:Summer solstice','equinox:Equinox','winter:Winter solstice']:['ground:Ground','one:Level 01','two:Level 02','three:Level 03','five:Level 05'];
  const choose=j=>{document.querySelector('#plate').innerHTML=photo(...tabs[j].split(':'));document.querySelectorAll('#tabs button').forEach((b,k)=>b.setAttribute('aria-pressed',j===k))};
  tabs.forEach((s,j)=>{let b=document.createElement('button');b.textContent=s.split(':')[1];b.onclick=()=>choose(j);document.querySelector('#tabs').append(b)});choose(0)}
- if(model)dispose=viewer(model)
+ if(model)dispose=typeof model==="string"?viewer(6,mediaURL(model)):viewer(model)
 }
 let activeProject;
 function route(){
@@ -93,20 +98,32 @@ function display(value){
  node.textContent=value;
  return node.innerHTML.replaceAll('"','&quot;').replaceAll("'","&#39;").replaceAll('\n','<br>');
 }
+function attachment({key,name}){
+ const label=display(name);
+ return key.endsWith('.pdf')
+   ? `<a class="pdf" target="_blank" rel="noopener" href="${mediaURL(key)}"><small>PDF ↗</small><strong>${label}</strong></a>`
+   : photo(key,label);
+}
 async function boot(){
  try{
-  const response=await fetch('/api/content',{cache:'no-store',signal:AbortSignal.timeout(4000)});
-  if(response.ok){
-   const {data}=await response.json();
-   for(const row of works){
-    for(const [key,index] of Object.entries(positions)){
-     const value=data[row[0]]?.[key];
-     if(typeof value==='string')row[index]=display(value);
-    }
-   }
-   for(const key of Object.keys(profile))profile[key]=display(data.about?.[key]??profile[key]);
+  if(parent!==window&&location.search==='?preview'&&document.referrer.startsWith(location.origin+'/admin')){
+   content=parent.portfolioDraft;
+  }else{
+   const response=await fetch('/api/content',{cache:'no-store',signal:AbortSignal.timeout(5500)});
+   if(response.ok)content=(await response.json()).data;
   }
- }catch{ /* Static portfolio remains available if storage is offline. */ }
+  const list=(content.order||works.map(w=>w[0])).map(id=>{
+   const row=works.find(w=>w[0]===id)||[id,'','','','','','','','',''];
+   for(const [key,index] of Object.entries(positions)){
+    const value=content[id]?.[key];
+    if(typeof value==='string')row[index]=display(value);
+   }
+   if(content[id]?.cover)row[4]=content[id].cover;
+   return row;
+  });
+  works.splice(0,works.length,...list);
+  for(const key of Object.keys(profile))profile[key]=display(content.about?.[key]??profile[key]);
+ }catch{ /* Keep the bundled portfolio available offline. */ }
  onhashchange=route;
  route();
 }

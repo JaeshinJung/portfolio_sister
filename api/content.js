@@ -1,3 +1,6 @@
+import { handleUpload } from '@vercel/blob/client';
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { get, put } from '@vercel/blob';
 
@@ -5,16 +8,60 @@ const path = 'portfolio/content.json';
 const cookie = '__Host-hailey';
 const lifetime = 4 * 3600;
 const projects = ['trinity','baths','cube','residence','hantz','chemistry','studio'];
-const limits = {city:100, year:60, info:160, headline:200, text:3000, role:2000, brief:1500};
+const limits = {title:90,city:100, year:60, info:160, headline:200, text:3000, role:2000, brief:1500};
 
+const types={jpg:'image/jpeg',png:'image/png',webp:'image/webp',pdf:'application/pdf',mesh:'application/octet-stream'};
+function mediaType(key){
+ return typeof key==='string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\.(jpg|png|webp|pdf|mesh)$/.test(key)
+   ? types[key.split('.')[1]] : '';
+}
 function valid(data) {
-  const record = x => x && typeof x === 'object' && !Array.isArray(x);
-  return record(data) && Object.entries(data).every(([id, fields]) => {
-    const allowed = id === 'about' ? {bio:2000, availability:500, credentials:1000} : limits;
-    return (projects.includes(id) || id === 'about') && record(fields) &&
-      Object.entries(fields).every(([key, value]) => Object.hasOwn(allowed,key) &&
-        typeof value === 'string' && value.length <= allowed[key]);
+ const record=x=>x && typeof x==='object' && !Array.isArray(x);
+ const isProject=id=>typeof id==='string'&&(projects.includes(id)||/^p-[a-f0-9]{32}$/.test(id));
+ const image=k=>mediaType(k).startsWith('image/');
+ const string=(v,n)=>typeof v==='string'&&v.length<=n;
+ const file=f=>record(f)&&Object.keys(f).length===2&&string(f.name,120)&&(image(f.key)||mediaType(f.key)==='application/pdf');
+ if(!record(data)||JSON.stringify(data).length>400000)return false;
+ const order=data.order??projects;
+ if(!Array.isArray(order)||!order.length||order.length>60||new Set(order).size!==order.length||
+    !order.every(id=>isProject(id)&&(projects.includes(id)||data[id]?.title?.trim?.()&&image(data[id].cover))))return false;
+ return Object.entries(data).every(([id,fields])=>{
+  if(id==='order')return Array.isArray(fields);
+  const allowed=id==='about'?{bio:2000,availability:500,credentials:1000}:limits;
+  return (isProject(id)||id==='about')&&record(fields)&&Object.entries(fields).every(([key,value])=>{
+   if(id!=='about'){
+    if(key==='cover')return image(value);
+    if(key==='model')return value===false||mediaType(value)==='application/octet-stream';
+    if(key==='files')return Array.isArray(value)&&value.length<=80&&value.every(file);
+   }
+   return Object.hasOwn(allowed,key)&&string(value,allowed[key]);
   });
+ });
+}
+async function readContent(){
+ const file=await get(path,{access:'private',useCache:false});
+ if(file && file.statusCode!==200)throw Error('Read failed');
+ const data=file?await new Response(file.stream).json():{};
+ if(!valid(data)||(file&&!file.blob.etag))throw Error('Invalid content');
+ return {data,version:file?.blob.etag||''};
+}
+async function serve(key,req,res){
+ const type=mediaType(key);
+ if(!type)return res.status(404).end();
+ if(!authenticated(req)){
+  const {data}=await readContent();
+  if(!(data.order||projects).some(id=>{
+   const p=data[id];
+   return p&&(p.cover===key||p.model===key||p.files?.some(f=>f.key===key));
+  }))return res.status(404).end();
+ }
+ const file=await get('media/'+key,{access:'private'});
+ if(file?.statusCode!==200)return res.status(404).end();
+ res.setHeader('Content-Type',type);
+ res.setHeader('X-Content-Type-Options','nosniff');
+ res.setHeader('Content-Security-Policy',"default-src 'none'; frame-ancestors 'self'");
+ res.setHeader('Cache-Control','private, max-age=300');
+ return pipeline(Readable.fromWeb(file.stream),res);
 }
 
 function equal(a,b) {
@@ -37,11 +84,8 @@ export default async function handler(req,res) {
   if (!/^[a-f0-9]{64}$/.test(hash || '') || !process.env.BLOB_READ_WRITE_TOKEN) return fail(503);
   try {
     if (req.method === 'GET') {
-      const file = await get(path,{access:'private',useCache:false});
-      if (file && file.statusCode !== 200) return fail(503);
-      const data = file ? await new Response(file.stream).json() : {};
-      if (!valid(data) || (file && !file.blob.etag)) return fail(503);
-      return res.json({data,version:file?.blob.etag || '',loggedIn:authenticated(req)});
+      if(req.query?.media!==undefined)return await serve(req.query.media,req,res);
+      return res.json({...await readContent(),loggedIn:authenticated(req)});
     }
     if (req.method !== 'POST') return fail(405);
     if (req.headers.origin !== 'https://haileyjung.vercel.app' ||
@@ -57,11 +101,21 @@ export default async function handler(req,res) {
       return res.json({ok:true});
     }
     if (!authenticated(req)) return fail(401);
+    if(req.body?.type==='blob.generate-client-token'){
+      const result=await handleUpload({request:req,body:req.body,onBeforeGenerateToken:async pathname=>{
+        const type=pathname.startsWith('media/') && mediaType(pathname.slice(6));
+        if(!type)throw Error('Invalid filename');
+        return {allowedContentTypes:[type],maximumSizeInBytes:40*1024*1024,
+          validUntil:Date.now()+15*60*1000,addRandomSuffix:false,allowOverwrite:false};
+      }});
+      return res.json(result);
+    }
     if (action !== 'save' || !valid(data) || typeof version !== 'string' || version.length > 200) return fail(400);
     const result = await put(path,JSON.stringify(data),{access:'private',contentType:'application/json',
       addRandomSuffix:false,allowOverwrite:!!version,...(version ? {ifMatch:version} : {})});
     return res.json({version:result.etag});
   } catch(error) {
+    if(res.headersSent)return res.end();
     return fail(/Precondition|already exists/i.test(error.name+' '+error.message) ? 409 : 503);
   }
 }

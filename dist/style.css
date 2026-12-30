@@ -111,3 +111,8 @@ dialog[data-photo=site].large img{transform:none}
 .drawings{align-items:start;margin-bottom:clamp(48px,8vw,128px)}
 .drawings .photo img{width:100%;height:auto;aspect-ratio:4/3;object-fit:contain;background:white}
 .bio{white-space:pre-line}
+.customTitle{position:absolute;inset:22% var(--pad);display:flex;align-items:center;line-height:.94;letter-spacing:-.055em;font-size:min(9vw,14vh);overflow-wrap:anywhere;text-shadow:0 1px 22px #0003}
+.pdf{display:flex;flex-direction:column;justify-content:space-between;gap:36px;padding:24px;border:1px solid #bbb;overflow-wrap:anywhere;font-size:clamp(21px,2vw,38px);letter-spacing:-.04em}
+.pdf:hover{color:var(--red)}
+.story p:empty{display:none}
+@media(max-width:850px){.customTitle{font-size:min(13vw,11vh)}}

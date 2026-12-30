@@ -1,5 +1,5 @@
 window.models={};
-function viewer(id){
+function viewer(id,url){
  const wrap=document.querySelector('#viewer'),canvas=document.createElement('canvas');
  const gl=canvas.getContext('webgl2',{antialias:true,alpha:false});
  let dead=false,observer;
@@ -32,11 +32,11 @@ function viewer(id){
  }`);
  gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));gl.useProgram(program);
  const loc=k=>gl.getUniformLocation(program,k),view=loc('view'),shift=loc('shift'),tint=loc('tint'),plane=loc('plane');
- const initialYaw=[0,-.65,.88,-.6,-.65,.6][id];
+ const initialYaw=[0,-.65,.88,-.6,-.65,.6,-.65][id];
  // Cut from the side facing the initial camera. Keep the plane fixed as the camera orbits.
  const side=-Math.sign(initialYaw);
  let extent=0, towerMin=Infinity, towerMax=-Infinity;
- const buffers=models[id].map(([layer,s])=>{const data=Uint8Array.from(atob(s),c=>c.charCodeAt(0)),buf=gl.createBuffer();
+ const buffers=(url?[[0,custom]]:models[id]).map(([layer,s])=>{const data=url?s:Uint8Array.from(atob(s),c=>c.charCodeAt(0)),buf=gl.createBuffer();
  const vertices=new Int16Array(data.buffer);
  for(let i=0;i<vertices.length;i+=3)extent=Math.max(extent,id===5?Math.hypot(vertices[i],vertices[i+1]):Math.abs(vertices[i]));
  // Trinity's occupied tower sits off-center on a long site. Use its frame to center the slider.
@@ -47,7 +47,7 @@ function viewer(id){
  gl.enable(gl.DEPTH_TEST);gl.clearColor(.89,.89,.865,1);gl.enableVertexAttribArray(0);
  const label=['','Highlight route','Hide exterior walls','Hide roof','Highlight level 2'][id];
  const modes=['Auto','Orbit','Lower','Middle','Upper'];
- const action=id===5?'<div class="levels" role="group" aria-label="Drag mode">'+modes.map(name=>'<button>'+name+'</button>').join('')+'</div>':'<button id="feature" aria-pressed="false">'+label+'</button>';
+ const action=url?"":id===5?'<div class="levels" role="group" aria-label="Drag mode">'+modes.map(name=>'<button>'+name+'</button>').join('')+'</div>':'<button id="feature" aria-pressed="false">'+label+'</button>';
  wrap.innerHTML='<div class="tools">'+action+'<button aria-label="Zoom out">−</button><button aria-label="Zoom in">+</button><button>Reset</button><label>Vertical section <input type="range" min="-95" max="100" value="100"></label><small>Drag to rotate · Scroll or pinch to zoom</small></div>';
  canvas.tabIndex=0;canvas.setAttribute('aria-label','3D architectural model. Drag or use arrow keys to rotate.');wrap.prepend(canvas);
  const feature=wrap.querySelector('#feature'),levels=wrap.querySelectorAll('.levels button');
@@ -77,7 +77,7 @@ function viewer(id){
  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniform4f(view,yaw,pitch,scale/aspect,scale);gl.uniform2f(plane,side,sectionPosition());
  for(const [l,b,count] of buffers){
  if(focus&&((id===2&&l===0)||(id===3&&l===9)))continue;
- let col=({1:{1:'ee3624',3:'8eadbd',5:'fa3927',6:'20417e',7:'89c4dc',8:'bdbfc6'},2:{8:'43413e',9:'99b8c1',10:'995f41'},3:{1:'8fadb6',2:'875358',9:'565965'},4:{3:'c19878'},5:{0:'274170'}}[id])[l]||'f7f6ef';
+ let col=({1:{1:'ee3624',3:'8eadbd',5:'fa3927',6:'20417e',7:'89c4dc',8:'bdbfc6'},2:{8:'43413e',9:'99b8c1',10:'995f41'},3:{1:'8fadb6',2:'875358',9:'565965'},4:{3:'c19878'},5:{0:'274170'},6:{}}[id])[l]||'f7f6ef';
  if(focus&&(id===1||id===4))col=(id===1?[1,5].includes(l):l===3)?'ff3017':'d6d6d4';
  if(id===5&&active&&l===active)col='b2d4ed';
  // Encode each floor in its own color channel during the hit test.
@@ -97,7 +97,7 @@ function viewer(id){
   const rgb=pixel.subarray(0,3),peak=Math.max(...rgb);
   return peak-Math.min(...rgb)>50?rgb.indexOf(peak)+1:0;
  }
- reset.onclick=()=>{if(id===5)select(-1);yaw=initialYaw;angles.fill(0);pitch=.38;zoom=[0,1.24,1.08,1.16,1.18,1.05][id];focus=false;range.value=100;feature?.setAttribute('aria-pressed',false);draw()};
+ reset.onclick=()=>{if(id===5)select(-1);yaw=initialYaw;angles.fill(0);pitch=.38;zoom=[0,1.24,1.08,1.16,1.18,1.05,1.0][id];focus=false;range.value=100;feature?.setAttribute('aria-pressed',false);draw()};
  levels.forEach((button,i)=>button.onclick=()=>{select(i-1);draw()});
  if(feature)feature.onclick=()=>{focus=!focus;feature.setAttribute('aria-pressed',focus);draw()};range.oninput=()=>draw();
  const size=f=>{zoom=Math.max(.45,Math.min(5,zoom*f));draw()};
@@ -125,7 +125,14 @@ function viewer(id){
  observer=new ResizeObserver(()=>{const d=Math.min(devicePixelRatio,2);canvas.width=canvas.clientWidth*d;canvas.height=canvas.clientHeight*d;gl.viewport(0,0,canvas.width,canvas.height);draw()});observer.observe(canvas);reset.onclick()
  }catch(err){console.error(err);fallback()}
  }
- if(models[id])start();else{wrap.textContent='Loading model…';let script=document.createElement('script');script.src='assets/m'+id+'.js';script.onload=start;script.onerror=fallback;document.head.append(script)}
+ let custom;
+ if(url){
+  wrap.textContent='Loading model…';
+  fetch(url).then(r=>{if(!r.ok)throw Error();return r.arrayBuffer()}).then(bytes=>{
+   if(!bytes.byteLength||bytes.byteLength%18)throw Error();
+   custom=new Uint8Array(bytes);start();
+  }).catch(()=>{if(!dead)fallback()});
+ }else if(models[id])start();else{wrap.textContent='Loading model…';let script=document.createElement('script');script.src='assets/m'+id+'.js';script.onload=start;script.onerror=fallback;document.head.append(script)}
  return ()=>{dead=true;observer?.disconnect();gl.getExtension('WEBGL_lose_context')?.loseContext()}
 }
 

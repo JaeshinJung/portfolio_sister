@@ -37,4 +37,7 @@ const works=[
 ];
 const profile={"bio":"I’m an architecture student in College Station, Texas. I use drawings and physical models to study how people move through buildings, from a trail beneath a bathhouse to a stair inside a narrow home.","availability":"I'm seeking architecture internships for summer and fall 2027.","credentials":"B.S. in Architecture · Expected 2029\nRhino 8, SketchUp, Illustrator, InDesign, Bambu Studio\nEnglish and Korean"};
 works.find(w=>w[0]==='residence')[10]='Design one to three homes on a 25 × 50 ft lot in Downtown North, Bryan. Each unit must provide 1,000–2,000 sq ft, with 1,000–4,000 gross sq ft indoors overall. The footprint ranges from 15 × 30 to 15 × 40 ft. Fit two to six levels within 48 ft total, up to 36 ft above grade and 12 ft below.';
-const positions={city:2,year:3,info:5,headline:6,text:7,role:8,brief:10};
+const positions={title:1,city:2,year:3,info:5,headline:6,text:7,role:8,brief:10};
+
+const mediaURL=key=>'/api/content?media='+encodeURIComponent(key);
+const originalModels={trinity:1,residence:2,hantz:3,baths:4,cube:5};
