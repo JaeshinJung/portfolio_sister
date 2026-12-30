@@ -2,7 +2,7 @@ const works=[
 ['trinity','Trinity Bathhouse','Dallas, TX','Fall 2026','tower','ARCH 205 · Team of four',
 'The trail continues under the building.',
 'We raised the bathhouse above the Trinity River trail so walkers could rest in the shade without entering the baths. From that open ground floor, red stairs trace a route toward increasingly private spaces.',
-'I developed the form with Joshua Lopez, Angel Segura and Ailene Del Cid. My work included the entrance, interior circulation, five plans, the bubble diagram, perspectives and presentation boards.',
+'I designed the entrance and interior circulation, drew five floor plans and the bubble diagram, created the perspective views and laid out all three presentation boards. I developed the building form with Joshua Lopez, Angel Segura and Ailene Del Cid. My teammates drew the longitudinal and transverse sections on Board 02.',
 'front:Section model / pool levels|stairs:Approach to the stair|shade:Shaded ground floor|site:Model in context|bubble:Vertical circulation|walk:Entry perspective'],
 ['baths','Comparative Analysis','Panticosa, Spain','Fall 2026','hybrid','ARCH 205 · Team of four',
 'Four bathhouses in one model.',
@@ -87,7 +87,7 @@ function detail(i){
  <section class="story">${photo(pic,title)}<div><h2>${headline}</h2><p>${text}</p><div class="micro">CONTRIBUTION</div><p>${role}</p></div></section>
  ${model?'<section id="model"><div class="row"><h2>Model study</h2><a class="micro" href="#'+id+'">↑ TOP</a></div><div id="viewer"></div></section>':''}
  ${hasStudy?'<section id="study"><h2>'+(id==='residence'?'Seasonal light':'Selected plans')+'</h2><div id="tabs"></div><div id="plate"></div></section>':''}
- ${id==='trinity'?`<section id="boards"><h2>Presentation boards</h2><p>Board design by Hailey Jung. Drawings and views by the Trinity Bathhouse team.</p><div class="grid">${photo('trinity-board-01','01 / Site and floor plans')}${photo('trinity-board-02','02 / Elevations and views')}${photo('trinity-board-03','03 / Diagrams and perspective views')}</div></section>`:''}
+ ${id==='trinity'?`<section id="boards"><h2>Presentation boards</h2><p>Team drawings and views. Board layouts by Hailey Jung.</p><div class="grid">${photo('trinity-board-01','01 / Site and floor plans')}${photo('trinity-board-02','02 / Sections, elevations and views')}${photo('trinity-board-03','03 / Diagrams and perspective views')}</div></section>`:''}
  <h2>Project archive</h2><div class="grid gallery">${pics.split('|').map(s=>photo(...s.split(':'))).join('')}</div>
  <a class="next" href="#${next[0]}"><span class="micro">NEXT PROJECT</span><h2>${next[1]} ↗</h2></a></article>`;
  if(hasStudy){const tabs=id==='residence'?['summer:Summer solstice','equinox:Equinox','winter:Winter solstice']:['ground:Ground','one:Level 01','two:Level 02','three:Level 03','five:Level 05'];
