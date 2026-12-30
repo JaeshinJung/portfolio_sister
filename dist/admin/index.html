@@ -11,8 +11,18 @@
 <aside><div class="row"><h2>프로젝트</h2><button id="add">＋ 추가</button></div>
 <p>화살표로 순서를 바꿔요. 상위 5개가 첫 화면에 나와요.</p>
 <nav id="list"></nav>
-<button id="about">About · 자기소개</button></aside>
+<button id="about">About · 자기소개 / 이력서</button></aside>
 <section id="panel"><small id="number"></small><h1 id="heading"></h1>
+<div id="resumePanel" hidden>
+<h2>이력서 · Résumé</h2>
+<p>PDF 한 개, 최대 10 MB. 저장하면 상단 메뉴와 About의 이력서가 함께 바뀌어요.</p>
+<div class="row"><a id="resumeLive" href="/resume.pdf" target="_blank" rel="noopener">현재 공개본 열기 ↗</a>
+<button id="pickResume">이력서 PDF 교체</button></div>
+<input id="resumeFile" type="file" accept=".pdf,application/pdf" hidden>
+<p id="resumeState" aria-live="polite"></p>
+<div class="row"><a id="resumeView" target="_blank" rel="noopener">새 PDF 미리보기 ↗</a>
+<button id="undoResume">교체 취소</button><button id="defaultResume">기본 이력서 복원</button></div>
+</div>
 <div id="media">
 <div class="cover"><img alt="대표 사진" id="cover"><div><button id="pickCover">대표 사진 변경</button><button id="resetCover">기본 사진 복원</button></div></div>
 <input id="coverFile" type="file" accept="image/jpeg,image/png,image/webp" hidden>

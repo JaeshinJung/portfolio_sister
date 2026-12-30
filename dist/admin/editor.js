@@ -80,7 +80,8 @@ function show(id,scroll=false){
  const about=id==='about',row=original(id);
  $('heading').textContent=about?'About Hailey':title(id);
  $('media').hidden=$('remove').hidden=about;
- if(!about)files();
+ $('resumePanel').hidden=!about;
+ if(about)renderResume();else files();
  $('fields').replaceChildren();
  for(const key of Object.keys(about?profile:positions)){
   const [name,max,rows]=labels[key],field=document.createElement('div'),label=document.createElement('label'),input=document.createElement(rows?'textarea':'input');
@@ -166,13 +167,41 @@ $('save').onclick=()=>run(async()=>{
  if(!ready()||!confirm('모든 변경 사항을 지금 사이트에 공개할까요?'))return;
  message('저장 중…');
  const result=await request({action:'save',data,version});
- version=result.version;published=structuredClone(data);clean();message('공개했어요. 왼쪽 위 Hailey Jung을 눌러 확인하세요.');
+ version=result.version;published=structuredClone(data);clean();renderResume();message('공개했어요. 왼쪽 위 Hailey Jung을 눌러 확인하세요.');
 });
 async function upload(file,name){
  message(name+' 준비 중…');
  const {send}=await import('/admin/upload.js');
  return send(file,n=>message(name+' 업로드 중 '+n+'%'));
 }
+function renderResume(){
+ const pending=data.resume?.key!==published.resume?.key;
+ $('resumeState').textContent=(pending?'공개 대기 · ':'현재 공개 중 · ')+(data.resume?.name||'기본 이력서');
+ $('resumeView').hidden=$('undoResume').hidden=!pending;
+ $('resumeView').href=data.resume?mediaURL(data.resume.key):'/api/content?resume=default';
+ $('defaultResume').hidden=!data.resume||pending;
+}
+function setResume(resume){
+ if(resume)data.resume=resume;
+ else delete data.resume;
+ if(JSON.stringify(data)===JSON.stringify(published)){clean();message('이력서 변경을 취소했어요.')}
+ else changed();
+ renderResume();
+}
+$('pickResume').onclick=()=>$('resumeFile').click();
+$('resumeFile').onchange=e=>{
+ const file=e.target.files[0];e.target.value='';
+ if(!file)return;
+ run(async()=>{
+  if(file.size>10*1024*1024)throw Error('이력서는 10 MB 이하로 올려 주세요.');
+  if(!/\.pdf$/i.test(file.name)||await file.slice(0,5).text()!=='%PDF-')throw Error('올바른 PDF 파일을 선택해 주세요.');
+  const key=await upload(file.slice(0,file.size,'application/pdf'),'이력서');
+  setResume({key,name:file.name.slice(0,120)});
+  message('새 이력서를 미리 보고 전체 저장 · 공개를 눌러 주세요.');
+ });
+};
+$('undoResume').onclick=()=>setResume(published.resume);
+$('defaultResume').onclick=()=>setResume(null);
 function changeMedia(fn){
  fn(data[current]??={});changed();files();list();
 }

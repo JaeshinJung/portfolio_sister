@@ -126,7 +126,8 @@ document.addEventListener('keydown',e=>{
  if(!hero||hero.getBoundingClientRect().bottom<innerHeight*.5||dlg.open)return;
  if(e.key==='ArrowLeft'||e.key==='ArrowRight')slide(current+(e.key==='ArrowLeft'?-1:1))
 });
-function about(){return `<section id="about"><img loading="lazy" src="assets/hailey.jpg" alt="Hailey Jung"><div><div class="micro eyebrow">ABOUT &nbsp; / &nbsp; TEXAS A&M UNIVERSITY</div><h2>Hailey Jung</h2><p>${profile.bio}</p><p>${profile.availability}</p><p class="bio">${profile.credentials}</p><a class="cta" target="_blank" href="resume.pdf">Résumé ↗</a> <a class="modelLink" target="_blank" rel="noopener" href="https://www.linkedin.com/in/hayoon-jung-8a8b2b455/">LinkedIn ↗</a></div></section>`}
+let resumeURL='/resume.pdf';
+function about(){return `<section id="about"><img loading="lazy" src="assets/hailey.jpg" alt="Hailey Jung"><div><div class="micro eyebrow">ABOUT &nbsp; / &nbsp; TEXAS A&M UNIVERSITY</div><h2>Hailey Jung</h2><p>${profile.bio}</p><p>${profile.availability}</p><p class="bio">${profile.credentials}</p><a class="cta" target="_blank" href="${resumeURL}" rel="noopener">Résumé ↗</a> <a class="modelLink" target="_blank" rel="noopener" href="https://www.linkedin.com/in/hayoon-jung-8a8b2b455/">LinkedIn ↗</a></div></section>`}
 function detail(i){
  const [id,title,city,year,pic,info,headline,text,role,pics]=works[i],next=works[(i+1)%works.length];
  const model=modelFor(id),files=content[id]?.files||[],hasStudy=id==='trinity'||id==='residence';
@@ -187,6 +188,8 @@ async function boot(){
  try{
   if(parent!==window&&location.search==='?preview'&&document.referrer.startsWith(location.origin+'/admin')){
    content=parent.portfolioDraft;
+   resumeURL=content.resume?mediaURL(content.resume.key):'/api/content?resume=default';
+   header.querySelector('a[href="resume.pdf"]').href=resumeURL;
   }else{
    const response=await fetch('/api/content',{cache:'no-store',signal:AbortSignal.timeout(5500)});
    if(response.ok)content=(await response.json()).data;

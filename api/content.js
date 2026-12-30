@@ -26,6 +26,7 @@ function valid(data) {
  if(!Array.isArray(order)||!order.length||order.length>60||new Set(order).size!==order.length||
     !order.every(id=>isProject(id)&&(projects.includes(id)||data[id]?.title?.trim?.()&&image(data[id].cover))))return false;
  return Object.entries(data).every(([id,fields])=>{
+  if(id==='resume')return file(fields)&&mediaType(fields.key)==='application/pdf';
   if(id==='order')return Array.isArray(fields);
   const allowed=id==='about'?{bio:2000,availability:500,credentials:1000}:limits;
   return (isProject(id)||id==='about')&&record(fields)&&Object.entries(fields).every(([key,value])=>{
@@ -45,12 +46,26 @@ async function readContent(){
  if(!valid(data)||(file&&!file.blob.etag))throw Error('Invalid content');
  return {data,version:file?.blob.etag||''};
 }
+async function isResume(key){
+ const file=await get('media/'+key,{access:'private',useCache:false});
+ if(file?.statusCode!==200||file.blob.size>10*1024*1024)return false;
+ const reader=file.stream.getReader();
+ try{
+  let header='';
+  while(header.length<5){
+   const {value,done}=await reader.read();
+   if(done)return false;
+   header+=Buffer.from(value.subarray(0,5-header.length)).toString('latin1');
+  }
+  return header==='%PDF-';
+ }finally{await reader.cancel()}
+}
 async function serve(key,req,res){
  const type=mediaType(key);
  if(!type)return res.status(404).end();
  if(!authenticated(req)){
   const {data}=await readContent();
-  if(!(data.order||projects).some(id=>{
+  if(data.resume?.key!==key&&!(data.order||projects).some(id=>{
    const p=data[id];
    return p&&(p.cover===key||p.model===key||p.files?.some(f=>f.key===key));
   }))return res.status(404).end();
@@ -84,6 +99,19 @@ export default async function handler(req,res) {
   if (!/^[a-f0-9]{64}$/.test(hash || '') || !process.env.BLOB_READ_WRITE_TOKEN) return fail(503);
   try {
     if (req.method === 'GET') {
+      if(req.query?.resume==='1'||req.query?.resume==='default'){
+        const {data}=await readContent();
+        if(req.query.resume==='default'&&!authenticated(req))return fail(401);
+        if(data.resume&&req.query.resume==='1'){
+          res.setHeader('Location','/api/content?media='+data.resume.key);
+          return res.status(302).end();
+        }
+        const pdf=Buffer.from(process.env.DEFAULT_RESUME_PDF_BASE64||'','base64');
+        if(pdf.subarray(0,5).toString()!=='%PDF-')return fail(503);
+        res.setHeader('Content-Type','application/pdf');
+        res.setHeader('Content-Disposition','inline; filename="HaileyJung-Resume.pdf"');
+        return res.end(pdf);
+      }
       if(req.query?.media!==undefined)return await serve(req.query.media,req,res);
       return res.json({...await readContent(),loggedIn:authenticated(req)});
     }
@@ -111,6 +139,7 @@ export default async function handler(req,res) {
       return res.json(result);
     }
     if (action !== 'save' || !valid(data) || typeof version !== 'string' || version.length > 200) return fail(400);
+    if(data.resume&&!await isResume(data.resume.key))return fail(400);
     const result = await put(path,JSON.stringify(data),{access:'private',contentType:'application/json',
       addRandomSuffix:false,allowOverwrite:!!version,...(version ? {ifMatch:version} : {})});
     return res.json({version:result.etag});

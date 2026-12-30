@@ -1,1 +1,10 @@
-{"outputDirectory":"dist","buildCommand":"npm run build"}
+{
+  "outputDirectory": "dist",
+  "buildCommand": "npm run build",
+  "rewrites": [
+    {
+      "source": "/resume.pdf",
+      "destination": "/api/content?resume=1"
+    }
+  ]
+}
