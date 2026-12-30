@@ -1,0 +1,70 @@
+window.models={};
+function viewer(id){
+ const wrap=document.querySelector('#viewer'),canvas=document.createElement('canvas');
+ const gl=canvas.getContext('webgl2',{antialias:true,alpha:false});
+ let dead=false,observer;
+ const fallback=()=>{wrap.innerHTML='<p>Interactive view unavailable. View the model photographs and drawings below.</p>'};
+ if(!gl){fallback();return ()=>{}}
+ function start(){
+ if(dead)return;
+ try{
+ const program=gl.createProgram();
+ function shader(type,src){
+ let sh=gl.createShader(type);gl.shaderSource(sh,'#version 300 es\n'+src);gl.compileShader(sh);
+ if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));gl.attachShader(program,sh);gl.deleteShader(sh)}
+ shader(gl.VERTEX_SHADER,`layout(location=0) in vec3 pos;
+ uniform vec4 view;uniform vec2 shift;out vec3 world;out vec3 normalSpace;
+ mat2 rot(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
+ void main(){
+ vec3 p=pos/30000.;p.xy=rot(shift.x)*p.xy;p.z+=shift.y;world=p;
+ p.xy=rot(view.x)*p.xy;
+ vec2 d=rot(view.y)*p.yz;
+ normalSpace=vec3(p.x,d.x,d.y);
+ gl_Position=vec4(p.x*view.z,d.y*view.w,d.x*.45,1.);
+ }`);
+ shader(gl.FRAGMENT_SHADER,`precision highp float;
+ in vec3 world;in vec3 normalSpace;uniform vec3 tint;uniform float plane;out vec4 color;
+ void main(){
+ vec3 n=normalize(cross(dFdx(normalSpace),dFdy(normalSpace)));
+ if(world.z>plane)discard;
+ float l=0.53+0.42*max(0.,dot(n,normalize(vec3(-.45,-.55,.8))))+.14*abs(n.z);
+ color=vec4(tint*l,1.);
+ }`);
+ gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));gl.useProgram(program);
+ const loc=k=>gl.getUniformLocation(program,k),view=loc('view'),shift=loc('shift'),tint=loc('tint'),plane=loc('plane');
+ const buffers=models[id].map(([layer,s])=>{const data=Uint8Array.from(atob(s),c=>c.charCodeAt(0)),buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);return [layer,buf,data.length/6]});
+ gl.enable(gl.DEPTH_TEST);gl.clearColor(.89,.89,.865,1);gl.enableVertexAttribArray(0);
+ const label=['','Highlight route','Hide exterior walls','Hide roof','Highlight level 2','Rotate middle floor'][id];
+ wrap.innerHTML='<div class="tools"><button id="feature" aria-pressed="false">'+label+'</button><button aria-label="Zoom out">−</button><button aria-label="Zoom in">+</button><button>Reset</button><label>Section <input type="range" min="-95" max="100" value="100"></label><small>Drag to rotate · Scroll or pinch to zoom</small></div>';
+ canvas.tabIndex=0;canvas.setAttribute('aria-label','3D architectural model. Drag or use arrow keys to rotate.');wrap.prepend(canvas);
+ const [feature,minus,plus,reset]=wrap.querySelectorAll('button'),range=wrap.querySelector('input');
+ let yaw,pitch,zoom,focus;
+ function draw(){
+ const aspect=canvas.width/canvas.height,scale=zoom*Math.min(1,aspect);
+ gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniform4f(view,yaw,pitch,scale/aspect,scale);gl.uniform1f(plane,range.value/100);
+ for(const [l,b,count] of buffers){
+ if(focus&&((id===2&&l===0)||(id===3&&l===9)))continue;
+ let col=({1:{1:'ee3624',3:'8eadbd',5:'fa3927',6:'20417e',7:'89c4dc',8:'bdbfc6'},2:{8:'43413e',9:'99b8c1',10:'995f41'},3:{1:'8fadb6',2:'875358',9:'565965'},4:{3:'c19878'},5:{0:'274170',2:'e14532'}}[id])[l]||'f7f6ef';
+ if(focus&&(id===1||id===4))col=(id===1?[1,5].includes(l):l===3)?'ff3017':'d6d6d4';
+ gl.uniform3fv(tint,col.match(/../g).map(x=>parseInt(x,16)/255));
+ gl.uniform2f(shift,id===5&&l===2&&focus?Math.PI/4:0,id===4&&focus&&l>3&&l<6?.21:0);
+ gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.vertexAttribPointer(0,3,gl.SHORT,false,0,0);gl.drawArrays(gl.TRIANGLES,0,count);
+ }}
+ reset.onclick=()=>{yaw=[0,-.65,.88,-.6,-.65,.6][id];pitch=.38;zoom=[0,1.24,1.08,1.16,1.18,1.05][id];focus=false;range.value=100;feature.setAttribute('aria-pressed',false);draw()};
+ feature.onclick=()=>{focus=!focus;feature.setAttribute('aria-pressed',focus);draw()};range.oninput=draw;
+ const size=f=>{zoom=Math.max(.45,Math.min(5,zoom*f));draw()};
+ minus.onclick=()=>size(.84);plus.onclick=()=>size(1.19);
+ function turn(dx,dy){yaw+=dx;pitch=Math.max(-1.48,Math.min(1.54,pitch+dy));draw()}
+ const pointers=new Map(),dist=()=>{const [a,b]=pointers.values();return Math.hypot(a.x-b.x,a.y-b.y)};
+ canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,e)};
+ canvas.onlostpointercapture=e=>pointers.delete(e.pointerId);
+ canvas.onpointermove=e=>{const old=pointers.get(e.pointerId);if(!old)return;const before=pointers.size===2?dist():0;pointers.set(e.pointerId,e);if(before)size(dist()/before);else turn((e.x-old.x)*.011,(e.y-old.y)*.009)};
+ canvas.onwheel=e=>{e.preventDefault();size(Math.exp(-e.deltaY*.001))};
+ canvas.onkeydown=e=>{let dir={ArrowLeft:[-.15,0],ArrowRight:[.15,0],ArrowUp:[0,.12],ArrowDown:[0,-.12]}[e.key];if(dir){e.preventDefault();turn(...dir)}};
+ observer=new ResizeObserver(()=>{const d=Math.min(devicePixelRatio,2);canvas.width=canvas.clientWidth*d;canvas.height=canvas.clientHeight*d;gl.viewport(0,0,canvas.width,canvas.height);draw()});observer.observe(canvas);reset.onclick()
+ }catch(err){console.error(err);fallback()}
+ }
+ if(models[id])start();else{wrap.textContent='Loading model…';let script=document.createElement('script');script.src='assets/m'+id+'.js';script.onload=start;script.onerror=fallback;document.head.append(script)}
+ return ()=>{dead=true;observer?.disconnect();gl.getExtension('WEBGL_lose_context')?.loseContext()}
+}
+

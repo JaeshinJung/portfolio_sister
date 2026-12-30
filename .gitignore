@@ -1,0 +1,5 @@
+.openai/
+.DS_Store
+Thumbs.db
+*.3dm
+*.indd
